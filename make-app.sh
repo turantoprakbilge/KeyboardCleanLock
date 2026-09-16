@@ -40,4 +40,8 @@ rm -rf "$target_app"
 cp -R "$bundle" "$target_app"
 codesign --force --deep -s "KeyboardCleanLock Developer" "$target_app"
 
+# Clean up local build bundle so LaunchServices never indexes a duplicate
+rm -rf "$bundle"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target_app"
+
 echo "Successfully built, signed, and deployed $target_app"
