@@ -161,6 +161,10 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     windowItem.target = self;
     [menu addItem:windowItem];
 
+    NSMenuItem *resetItem = [[NSMenuItem alloc] initWithTitle:@"İzinleri Sıfırla (TCC Reset)" action:@selector(resetPermissions:) keyEquivalent:@""];
+    resetItem.target = self;
+    [menu addItem:resetItem];
+
     [menu addItem:[NSMenuItem separatorItem]];
 
     NSMenuItem *quitItem = [[NSMenuItem alloc] initWithTitle:@"KeyboardCleanLock'tan Çık" action:@selector(quitApp:) keyEquivalent:@"q"];
@@ -297,6 +301,16 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     task.arguments = @[@"-n", bundlePath];
     [task launchAndReturnError:nil];
     [NSApp terminate:nil];
+}
+
+- (void)resetPermissions:(id)sender {
+    [self unlockKeyboard];
+    NSTask *task = [[NSTask alloc] init];
+    task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/tccutil"];
+    task.arguments = @[@"reset", @"All", @"local.keyboard-clean-lock"];
+    [task launchAndReturnError:nil];
+    [task waitUntilExit];
+    [self relaunchApp:nil];
 }
 
 - (void)checkPermissionStatus {
