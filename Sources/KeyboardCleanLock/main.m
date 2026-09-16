@@ -19,6 +19,7 @@ typedef bool (*CGSIsSymbolicHotKeyEnabledFunc)(int);
 @property (strong) NSTextField *descriptionLabel;
 @property (strong) NSButton *actionButton;
 @property (strong) NSButton *settingsButton;
+@property (strong) NSButton *inputMonitoringButton;
 @property (strong) NSButton *relaunchButton;
 @property (strong) NSTextField *permissionNoticeLabel;
 
@@ -94,6 +95,9 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     if (![self hasAccessibilityPermission]) {
         NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+    }
+    if (![self hasInputMonitoringPermission]) {
+        CGRequestListenEventAccess();
     }
 
     // Periodically check if permission was granted in System Settings
@@ -177,7 +181,7 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
 }
 
 - (void)buildWindow {
-    NSRect frame = NSMakeRect(0, 0, 540, 410);
+    NSRect frame = NSMakeRect(0, 0, 560, 430);
     self.window = [[NSWindow alloc] initWithContentRect:frame
                                               styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable)
                                                 backing:NSBackingStoreBuffered
@@ -197,18 +201,18 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     [root addSubview:self.cardView];
 
     // Center icon
-    self.iconImageView = [[NSImageView alloc] initWithFrame:NSMakeRect((540 - 72) / 2, 300, 72, 72)];
+    self.iconImageView = [[NSImageView alloc] initWithFrame:NSMakeRect((560 - 72) / 2, 320, 72, 72)];
     self.iconImageView.imageScaling = NSImageScaleProportionallyUpOrDown;
     [self.cardView addSubview:self.iconImageView];
 
     // Title
     self.titleLabel = [self labelWithText:@"" size:26 weight:NSFontWeightBold alignment:NSTextAlignmentCenter];
-    self.titleLabel.frame = NSMakeRect(30, 250, 480, 34);
+    self.titleLabel.frame = NSMakeRect(30, 270, 500, 34);
     [self.cardView addSubview:self.titleLabel];
 
     // Description
-    self.descriptionLabel = [self labelWithText:@"" size:15 weight:NSFontWeightRegular alignment:NSTextAlignmentCenter];
-    self.descriptionLabel.frame = NSMakeRect(40, 175, 460, 65);
+    self.descriptionLabel = [self labelWithText:@"" size:14 weight:NSFontWeightRegular alignment:NSTextAlignmentCenter];
+    self.descriptionLabel.frame = NSMakeRect(30, 190, 500, 70);
     self.descriptionLabel.maximumNumberOfLines = 3;
     [self.cardView addSubview:self.descriptionLabel];
 
@@ -217,31 +221,38 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     self.actionButton.bezelStyle = NSBezelStyleRounded;
     self.actionButton.controlSize = NSControlSizeLarge;
     self.actionButton.font = [NSFont systemFontOfSize:17 weight:NSFontWeightSemibold];
-    self.actionButton.frame = NSMakeRect((540 - 240) / 2, 115, 240, 46);
+    self.actionButton.frame = NSMakeRect((560 - 240) / 2, 125, 240, 46);
     [self.cardView addSubview:self.actionButton];
 
     // Permission notice
-    self.permissionNoticeLabel = [self labelWithText:@"" size:13 weight:NSFontWeightMedium alignment:NSTextAlignmentCenter];
+    self.permissionNoticeLabel = [self labelWithText:@"" size:12 weight:NSFontWeightMedium alignment:NSTextAlignmentCenter];
     self.permissionNoticeLabel.textColor = [NSColor systemOrangeColor];
-    self.permissionNoticeLabel.frame = NSMakeRect(20, 68, 500, 36);
+    self.permissionNoticeLabel.frame = NSMakeRect(20, 68, 520, 42);
     self.permissionNoticeLabel.maximumNumberOfLines = 2;
     [self.cardView addSubview:self.permissionNoticeLabel];
 
-    // Buttons container
-    CGFloat btnWidth = 190;
-    CGFloat gap = 16;
-    CGFloat startX = (540 - (btnWidth * 2 + gap)) / 2;
+    // Buttons container: 3 buttons
+    CGFloat btnW = 160;
+    CGFloat gap = 12;
+    CGFloat totalW = btnW * 3 + gap * 2;
+    CGFloat startX = (560 - totalW) / 2;
 
-    self.settingsButton = [NSButton buttonWithTitle:@"Sistem Ayarlarını Aç" target:self action:@selector(openAccessibilitySettings:)];
+    self.settingsButton = [NSButton buttonWithTitle:@"1. Erişilebilirlik" target:self action:@selector(openAccessibilitySettings:)];
     self.settingsButton.bezelStyle = NSBezelStyleRounded;
-    self.settingsButton.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
-    self.settingsButton.frame = NSMakeRect(startX, 24, btnWidth, 32);
+    self.settingsButton.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.settingsButton.frame = NSMakeRect(startX, 22, btnW, 32);
     [self.cardView addSubview:self.settingsButton];
+
+    self.inputMonitoringButton = [NSButton buttonWithTitle:@"2. Giriş İzleme" target:self action:@selector(openInputMonitoringSettings:)];
+    self.inputMonitoringButton.bezelStyle = NSBezelStyleRounded;
+    self.inputMonitoringButton.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.inputMonitoringButton.frame = NSMakeRect(startX + btnW + gap, 22, btnW, 32);
+    [self.cardView addSubview:self.inputMonitoringButton];
 
     self.relaunchButton = [NSButton buttonWithTitle:@"Yeniden Başlat ⟳" target:self action:@selector(relaunchApp:)];
     self.relaunchButton.bezelStyle = NSBezelStyleRounded;
-    self.relaunchButton.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
-    self.relaunchButton.frame = NSMakeRect(startX + btnWidth + gap, 24, btnWidth, 32);
+    self.relaunchButton.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.relaunchButton.frame = NSMakeRect(startX + (btnW + gap) * 2, 22, btnW, 32);
     [self.cardView addSubview:self.relaunchButton];
 }
 
@@ -257,13 +268,24 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
     return AXIsProcessTrusted();
 }
 
+- (BOOL)hasInputMonitoringPermission {
+    return CGPreflightListenEventAccess();
+}
+
+- (BOOL)hasAllPermissions {
+    return [self hasAccessibilityPermission] && [self hasInputMonitoringPermission];
+}
+
 - (void)openAccessibilitySettings:(id)sender {
-    if (!self.hasShownPermissionPrompt) {
-        NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
-        AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
-        self.hasShownPermissionPrompt = YES;
-    }
+    NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
+    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
     NSURL *url = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"];
+    [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)openInputMonitoringSettings:(id)sender {
+    CGRequestListenEventAccess();
+    NSURL *url = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"];
     [[NSWorkspace sharedWorkspace] openURL:url];
 }
 
@@ -283,7 +305,9 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
 }
 
 - (void)updateUIState {
-    BOOL trusted = [self hasAccessibilityPermission];
+    BOOL ax = [self hasAccessibilityPermission];
+    BOOL listen = [self hasInputMonitoringPermission];
+    BOOL allGranted = ax && listen;
 
     if (self.keyboardLocked) {
         self.window.level = NSFloatingWindowLevel;
@@ -294,10 +318,10 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
         self.iconImageView.image = [lockImg imageWithSymbolConfiguration:config];
         self.iconImageView.contentTintColor = [NSColor systemRedColor];
 
-        self.titleLabel.stringValue = @"Klavye Kilitlendi";
+        self.titleLabel.stringValue = @"Klavye Kilitlendi 🔒";
         self.titleLabel.textColor = [NSColor systemRedColor];
 
-        self.descriptionLabel.stringValue = @"Ses, parlaklık, arama ve tüm tuşlar donanım seviyesinde devre dışı bırakıldı.\nKlavyenizi güvenle silebilirsiniz. Fareniz ve trackpad çalışmaktadır.";
+        self.descriptionLabel.stringValue = @"Harfler, yön tuşları, ses, parlaklık ve Spotlight dahil tüm tuşlar kilitlendi.\nKlavyenizi güvenle silebilirsiniz. Fareniz ve trackpad çalışmaktadır.";
         self.descriptionLabel.textColor = [NSColor labelColor];
 
         self.actionButton.title = @"Klavyenin Kilidini Aç";
@@ -306,6 +330,7 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
         self.permissionNoticeLabel.stringValue = @"İşiniz bittiğinde fare veya trackpad ile yukarıdaki butona tıklayın.";
         self.permissionNoticeLabel.textColor = [NSColor secondaryLabelColor];
         self.settingsButton.hidden = YES;
+        self.inputMonitoringButton.hidden = YES;
         self.relaunchButton.hidden = YES;
     } else {
         self.window.level = NSNormalWindowLevel;
@@ -319,21 +344,29 @@ static CGEventRef keyboardEventCallback(CGEventTapProxy proxy, CGEventType type,
         self.titleLabel.stringValue = @"Temizliğe Hazır";
         self.titleLabel.textColor = [NSColor labelColor];
 
-        self.descriptionLabel.stringValue = @"MacBook klavyenizi temizlemeden önce kilitleyin. Kilitlendiğinde ses ve arama dahil hiçbir tuş çalışmaz; fareniz çalışmaya devam eder.";
+        self.descriptionLabel.stringValue = @"MacBook klavyenizi temizlemeden önce kilitleyin. Kilitlendiğinde ses, arama, harfler ve yön tuşları dahil hiçbir tuş çalışmaz; fareniz çalışmaya devam eder.";
         self.descriptionLabel.textColor = [NSColor labelColor];
 
         self.actionButton.title = @"Klavyeyi Kilitle";
         self.actionButton.hidden = NO;
 
-        if (!trusted) {
-            self.permissionNoticeLabel.stringValue = @"⚠️ Erişilebilirlik izni gereklidir.\nListede zaten varsa eksi (-) ile silip tekrar ekleyin, ardından 'Yeniden Başlat'a basın.";
+        if (!allGranted) {
+            if (!ax && !listen) {
+                self.permissionNoticeLabel.stringValue = @"⚠️ Erişilebilirlik ve Giriş İzleme izinleri gereklidir.\n1 ve 2 butonlarına tıklayarak izinleri açın, ardından 'Yeniden Başlat'a basın.";
+            } else if (!ax) {
+                self.permissionNoticeLabel.stringValue = @"⚠️ Erişilebilirlik izni gereklidir.\n'1. Erişilebilirlik' butonuna tıklayıp izin verin, ardından 'Yeniden Başlat'a basın.";
+            } else {
+                self.permissionNoticeLabel.stringValue = @"⚠️ Harfler ve yön tuşlarını kilitlemek için 'Giriş İzleme' izni gereklidir.\n'2. Giriş İzleme' butonuna tıklayıp izni açın ve 'Yeniden Başlat'a basın.";
+            }
             self.permissionNoticeLabel.textColor = [NSColor systemOrangeColor];
             self.settingsButton.hidden = NO;
+            self.inputMonitoringButton.hidden = NO;
             self.relaunchButton.hidden = NO;
         } else {
-            self.permissionNoticeLabel.stringValue = @"✅ İzin aktif. Üst menü çubuğundaki klavye simgesinden de kontrol edebilirsiniz.";
+            self.permissionNoticeLabel.stringValue = @"✅ Tüm izinler aktif (Erişilebilirlik ve Giriş İzleme). Klavyeyi kilitleyebilirsiniz.";
             self.permissionNoticeLabel.textColor = [NSColor systemGreenColor];
             self.settingsButton.hidden = YES;
+            self.inputMonitoringButton.hidden = YES;
             self.relaunchButton.hidden = YES;
         }
     }
@@ -429,22 +462,62 @@ static OSStatus carbonHotKeyHandler(EventHandlerCallRef nextHandler, EventRef th
 }
 
 - (void)showPermissionAlert {
-    NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
-    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+    BOOL ax = [self hasAccessibilityPermission];
+    BOOL listen = [self hasInputMonitoringPermission];
+
+    if (!ax) {
+        NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
+        AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+    }
+    if (!listen) {
+        CGRequestListenEventAccess();
+    }
 
     NSAlert *alert = [[NSAlert alloc] init];
-    alert.messageText = @"Erişilebilirlik İzni Gerekli";
-    alert.informativeText = @"Klavyeyi kilitleyebilmek için uygulamanın macOS Erişilebilirlik iznine sahip olması gerekmektedir.\n\n⚠️ ÖNEMLİ: Eğer Sistem Ayarları listesinde 'KeyboardCleanLock' zaten ekli görünüyorsa, macOS eski derlemenin imzasını tutuyor olabilir. Lütfen listedeki 'KeyboardCleanLock'ı seçip alttaki eksi (-) butonu ile silin ve ardından uygulamayı tekrar ekleyip anahtarını açın.\n\nİşlemden sonra 'Yeniden Başlat' butonuna tıklayın.";
     alert.alertStyle = NSAlertStyleWarning;
-    [alert addButtonWithTitle:@"Sistem Ayarlarını Aç"];
-    [alert addButtonWithTitle:@"Yeniden Başlat ⟳"];
-    [alert addButtonWithTitle:@"İptal"];
 
-    NSModalResponse res = [alert runModal];
-    if (res == NSAlertFirstButtonReturn) {
-        [self openAccessibilitySettings:nil];
-    } else if (res == NSAlertSecondButtonReturn) {
-        [self relaunchApp:nil];
+    if (!ax && !listen) {
+        alert.messageText = @"Erişilebilirlik ve Giriş İzleme İzni Gerekli";
+        alert.informativeText = @"Klavyeyi tam olarak kilitleyebilmek (harfler, yön tuşları, ses ve medya tuşları dahil) için hem 'Erişilebilirlik' hem de 'Giriş İzleme' izinleri gereklidir.\n\n1. '1. Erişilebilirlik' ve '2. Giriş İzleme' butonlarına tıklayıp izinleri açın.\n2. Ardından 'Yeniden Başlat' butonuna tıklayın.";
+        [alert addButtonWithTitle:@"1. Erişilebilirlik Ayarları"];
+        [alert addButtonWithTitle:@"2. Giriş İzleme Ayarları"];
+        [alert addButtonWithTitle:@"Yeniden Başlat ⟳"];
+        [alert addButtonWithTitle:@"İptal"];
+
+        NSModalResponse res = [alert runModal];
+        if (res == NSAlertFirstButtonReturn) {
+            [self openAccessibilitySettings:nil];
+        } else if (res == NSAlertSecondButtonReturn) {
+            [self openInputMonitoringSettings:nil];
+        } else if (res == NSAlertThirdButtonReturn) {
+            [self relaunchApp:nil];
+        }
+    } else if (!listen) {
+        alert.messageText = @"Giriş İzleme (Input Monitoring) İzni Gerekli";
+        alert.informativeText = @"Erişilebilirlik izni aktif, fakat harfler ve yön tuşlarının kilitlenebilmesi için macOS 'Giriş İzleme' (Input Monitoring) izni de gerekmektedir.\n\n1. 'Giriş İzleme Ayarlarını Aç' butonuna tıklayıp listede KeyboardCleanLock'ı aktif edin.\n2. Ardından 'Yeniden Başlat' butonuna tıklayın.";
+        [alert addButtonWithTitle:@"Giriş İzleme Ayarlarını Aç"];
+        [alert addButtonWithTitle:@"Yeniden Başlat ⟳"];
+        [alert addButtonWithTitle:@"İptal"];
+
+        NSModalResponse res = [alert runModal];
+        if (res == NSAlertFirstButtonReturn) {
+            [self openInputMonitoringSettings:nil];
+        } else if (res == NSAlertSecondButtonReturn) {
+            [self relaunchApp:nil];
+        }
+    } else {
+        alert.messageText = @"Erişilebilirlik İzni Gerekli";
+        alert.informativeText = @"Klavyeyi kilitleyebilmek için uygulamanın macOS Erişilebilirlik iznine sahip olması gerekmektedir.\n\n⚠️ ÖNEMLİ: Eğer Sistem Ayarları listesinde 'KeyboardCleanLock' zaten ekli görünüyorsa, listedeki 'KeyboardCleanLock'ı seçip alttaki eksi (-) butonu ile silin ve ardından uygulamayı tekrar ekleyip anahtarını açın.\n\nİşlemden sonra 'Yeniden Başlat' butonuna tıklayın.";
+        [alert addButtonWithTitle:@"Erişilebilirlik Ayarlarını Aç"];
+        [alert addButtonWithTitle:@"Yeniden Başlat ⟳"];
+        [alert addButtonWithTitle:@"İptal"];
+
+        NSModalResponse res = [alert runModal];
+        if (res == NSAlertFirstButtonReturn) {
+            [self openAccessibilitySettings:nil];
+        } else if (res == NSAlertSecondButtonReturn) {
+            [self relaunchApp:nil];
+        }
     }
 }
 
@@ -453,7 +526,7 @@ static OSStatus carbonHotKeyHandler(EventHandlerCallRef nextHandler, EventRef th
 - (void)lockKeyboard {
     if (self.keyboardLocked) return;
 
-    if (![self hasAccessibilityPermission]) {
+    if (![self hasAllPermissions]) {
         [self showPermissionAlert];
         return;
     }
