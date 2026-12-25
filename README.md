@@ -1,90 +1,68 @@
 # KeyboardCleanLock
 
-**KeyboardCleanLock**, klavyenizi temizlik amacıyla kilitleyen hafif, modern ve güvenli bir çapraz platform (macOS & Windows) uygulamasıdır.
+**KeyboardCleanLock** is a lightweight, standalone cross-platform utility (**macOS & Windows**) that temporarily locks keyboard input so you can safely clean your keyboard without triggering accidental keystrokes or shortcuts.
 
-Klavye kilitlendiğinde harfler, sayılar, yön tuşları, fonksiyon tuşları, ses/parlaklık ve medya tuşları dahil **tüm tuş vuruşları sistem düzeyinde bloke edilir**; fare ve dokunmatik yüzey (trackpad) kesintisiz çalışmaya devam eder.
+While locked, all keystrokes — including letters, numbers, arrow keys, function keys, volume/brightness, and media keys — are intercepted at the OS level, while the mouse and trackpad remain fully functional.
 
----
+## Features
 
-## 🚀 Özellikler
+- **System-Level Key Interception:**
+  - **macOS (Objective-C / Cocoa / Carbon):** Intercepts `kCGEventKeyDown`, `kCGEventKeyUp`, `kCGEventFlagsChanged`, and `NX_SYSDEFINED` (media, volume, and brightness keys) and suppresses system shortcuts such as Spotlight (`Cmd + Space`) and Mission Control while active.
+  - **Windows (C++ / Win32):** Uses a low-level keyboard hook (`WH_KEYBOARD_LL`) to block standard keys, navigation keys, Windows key, `Alt + Tab`, `Ctrl + Esc`, and multimedia keys.
+- **Mouse & Trackpad Unblocked:** Click **Unlock Keyboard** at any time with your mouse or trackpad.
+- **Always-on-Top Lock Window:** Keeps the unlock control visible above other windows while locked.
+- **Menu Bar / System Tray Integration:** Quick lock/unlock controls from the macOS menu bar or Windows system tray.
+- **Zero External Runtime Dependencies:** Native compiled binaries using OS APIs directly (no .NET, Electron, or Python runtime required).
+- **Automated CI/CD:** GitHub Actions builds both macOS and Windows binaries automatically on push/release.
 
-- **Tam Tuş Kilitleme:**
-  - **macOS:** `kCGEventKeyDown`, `kCGEventKeyUp`, `kCGEventFlagsChanged` ve `NX_SYSDEFINED` (medya tuşları, ses artır/azalt/sessiz, parlaklık vb.) sistem düzeyinde yutulur. Spotlight (`Cmd + Space`), Mission Control ve sistem sembolik kısayolları kilit süresince kapatılır.
-  - **Windows:** `WH_KEYBOARD_LL` düşük seviyeli klavye kancası ile harfler, yön tuşları, Windows tuşu (Başlat menüsü), `Alt + Tab`, `Ctrl + Esc` ve tüm multimedya tuşları engellenir.
-- **Fare ve Trackpad Serbesttir:** Tuşlar kilitliyken bile fareniz veya trackpad'inizle "Klavyenin Kilidini Aç" butonuna rahatça tıklayabilirsiniz.
-- **Kilit Anında En Üstte Kalma (Always on Top):** Kilit aktifken pencere diğer pencerelerin arkasında kaybolmaz, kilit açma butonu her zaman ekranda görünür.
-- **Menü Çubuğu / Sistem Tepsisi (Tray) Entegrasyonu:**
-  - **macOS:** Üst menü çubuğundaki durum simgesi üzerinden anlık durum takibi ve kilit açma/kapama.
-  - **Windows:** Görev çubuğunun sağ altındaki sistem tepsisi (System Tray) simgesi ve sağ tık menüsü.
-- **Sıfır Dış Bağımlılık (Standalone):**
-  - Ek çalışma zamanı (Runtime - .NET, Python vb.) gerektirmez, doğrudan yerel C++/Objective-C Win32/Cocoa API'leri ile çalışır.
-- **GitHub Actions CI/CD:** Her push ve release işleminde hem macOS (`KeyboardCleanLock-macOS.zip`) hem de Windows (`KeyboardCleanLock-Windows.zip`) sürümleri GitHub sunucularında otomatik derlenir.
+## macOS Setup & Build
 
----
-
-## 🍏 macOS Kurulum ve Kullanım
-
-### 1. Derleme ve Kurulum
+### Build & Install
 ```sh
 ./make-app.sh
 ```
-Bu komut uygulamayı yerel geliştirici sertifikasıyla imzalar ve doğrudan `/Applications/KeyboardCleanLock.app` konumuna kurar.
+Compiles, signs with a local certificate, and installs to `/Applications/KeyboardCleanLock.app`.
 
-### 2. İzinler
-macOS Catalina ve sonrasında tüm tuşların engellenebilmesi için iki izin gereklidir:
-1. **Erişilebilirlik (Accessibility):** `Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik` -> `KeyboardCleanLock` açılır.
-2. **Giriş İzleme (Input Monitoring):** `Sistem Ayarları → Gizlilik ve Güvenlik → Giriş İzleme` -> `KeyboardCleanLock` açılır.
-3. Uygulamadaki **"Yeniden Başlat ⟳"** butonuna basılarak hazır hale gelinir.
+### Required Permissions
+On macOS Catalina and later, grant both permissions so all key events can be intercepted:
+1. **Accessibility:** `System Settings → Privacy & Security → Accessibility` → enable `KeyboardCleanLock`.
+2. **Input Monitoring:** `System Settings → Privacy & Security → Input Monitoring` → enable `KeyboardCleanLock`.
+3. Click **Restart** inside the app to apply permissions.
 
----
+## Windows Setup & Build
 
-## 🪟 Windows Kurulum ve Kullanım
-
-### 1. Hazır Binary İndirme
-GitHub Actions veya [Releases](../../releases) sayfasından `KeyboardCleanLock-Windows.zip` dosyasını indirip doğrudan `KeyboardCleanLock.exe`yi çalıştırabilirsiniz.
-
-### 2. Kaynak Koddan Derleme
-
-#### Seçenek A: Batch Script ile (MSVC veya MinGW)
-Visual Studio Developer Command Prompt veya MinGW terminalinde:
+### Build with Batch Script (MSVC or MinGW)
+From a Visual Studio Developer Command Prompt or MinGW shell:
 ```cmd
 windows\build.bat
 ```
 
-#### Seçenek B: CMake ile
+### Build with CMake
 ```cmd
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
-Çıktı `build\Release\KeyboardCleanLock.exe` olarak üretilir.
+Output binary: `build\Release\KeyboardCleanLock.exe`.
 
----
-
-## 🛠 Proje Mimarisi
+## Project Structure
 
 ```text
 KeyboardCleanLock/
 ├── Sources/
-│   ├── KeyboardCleanLock/          # macOS kaynak kodları (Objective-C, Cocoa, Carbon)
+│   ├── KeyboardCleanLock/          # macOS app (Objective-C, Cocoa, Carbon)
 │   │   └── main.m
-│   └── KeyboardCleanLockWindows/   # Windows kaynak kodları (C++, Win32 API)
+│   └── KeyboardCleanLockWindows/   # Windows app (C++, Win32 API)
 │       ├── main.cpp
 │       ├── Resource.h
 │       ├── Resource.rc
 │       └── app.manifest
-├── windows/
-│   └── build.bat                   # Windows tek tıkla derleme betiği
-├── .github/workflows/
-│   └── build.yml                   # Otomatik macOS & Windows GitHub Actions derleme iş akışı
-├── CMakeLists.txt                  # Çapraz platform CMake yapılandırması
-├── Resources/
-│   ├── AppIcon.ico                 # Windows simgesi
-│   ├── AppIcon.icns                # macOS simgesi
-│   ├── AppIcon.png
-│   └── Info.plist
-├── make-app.sh                     # macOS derleme ve dağıtım betiği
+├── windows/build.bat               # Windows build script
+├── CMakeLists.txt                  # Cross-platform CMake config
+├── Resources/                      # App icons & Info.plist
+├── make-app.sh                     # macOS build & bundle script
 └── README.md
 ```
 
-## 📄 Lisans
-MIT License - Copyright © 2026 KeyboardCleanLock.
+## License
+
+MIT — see [LICENSE](LICENSE).
